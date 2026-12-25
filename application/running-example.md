@@ -159,6 +159,7 @@ Mint these *here* (named), never as new standalone examples, when a concept need
 - **`ext-if`** — wrap the body in `if (a[i] > 0)`. Gives a branch for **SimplifyCFG / JumpThreading / if-conversion**. ([[simplifycfg]], [[jump-threading]], [[if-conversion]])
 - **`ext-struct`** — pass `struct {int*p; int n;} *s` instead of `a, n`. Exercises **SROA** on the aggregate and `!tbaa` field disambiguation. ([[scalar-replacement-of-aggregates]])
 - **`ext-vec`** — compile at `-O2`: the loop **vectorizes** (NEON/AVX) with a scalar remainder. ([[loop-transformations]])
+- **`ext-refine`** — the §4 fold `mul nsw %0, 4` → `shl nsw %0, 2`, shrunk to `i8` and varied (`mul nsw i8 %x, -128`) to ask *may the shift keep `nsw`?* Worked by hand and with Alive2 in [[transformation-refinement]]; the `nsw` / `poison` rules it rests on are in [[undefined-behavior-undef-poison]].
 - **`ext-asm`** — `clang -O1 -S runex.c`: target assembly, register-allocated loop; the loop slice with its register assignments is worked through in [[register-allocation]] §2. ([[code-generation-overview]], [[register-allocation]], [[instruction-scheduling]])
 
 > [!quote] Source & confidence

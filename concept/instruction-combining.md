@@ -8,7 +8,7 @@ implements:
   - { ecosystem: llvm, src: "llvm/lib/Transforms/InstCombine/" }
 docs: "Passes — instcombine ↗ https://llvm.org/docs/Passes.html"
 prereqs: [llvm-basics, ssa-form]
-related: [value-numbering, visitor-pattern]
+related: [value-numbering, visitor-pattern, transformation-refinement, undefined-behavior-undef-poison, translation-validation, llvm-ir-formal-semantics]
 tags: [kind/transform, status/unverified]
 status: unverified
 verified_on: ""
@@ -17,7 +17,7 @@ verified_on: ""
 # Instruction Combining
 
 > 🧭 **Concept** · `concept · optimization · llvm` · Index [[LLVM.MOC]]
-> **Prerequisites:** [[llvm-basics]], [[ssa-form]] · **Contrast:** [[value-numbering]] · **Mechanism:** [[visitor-pattern]]
+> **Prerequisites:** [[llvm-basics]], [[ssa-form]] · **Contrast:** [[value-numbering]] · **Mechanism:** [[visitor-pattern]] · **Correctness:** [[transformation-refinement]]
 
 > [!abstract] Chapter map
 > The **peephole / canonicalization** pass: rewrite small instruction patterns into fewer, simpler, more *canonical* ones — **without touching the CFG** — driven by a worklist.
@@ -67,6 +67,18 @@ verified_on: ""
 
 > [!warning] What instcombine is *not*
 > CFG rewriting is deliberately left to [[simplifycfg]], cross-block redundancy elimination to [[value-numbering|GVN]], and expression re-ordering to [[reassociation]] — instcombine's canonical forms make *those* passes far more effective.
+
+> [!info] When is a fold correct?
+> Every rewrite in this pass has to be a **[[transformation-refinement|refinement]]**: on each input, the new instructions may show only behaviors the old ones already allowed. The chapter [[Transformation-Correctness.MOC|Transformation Correctness]] covers that side of the pass in four notes:
+>
+> | Question | Note |
+> |---|---|
+> | What do `nsw`, `poison`, `undef` and `freeze` mean, and how do they flow through a fold? | [[undefined-behavior-undef-poison]] |
+> | Why is "the target has fewer behaviors than the source" the right condition? | [[transformation-refinement]] |
+> | How is a fold checked mechanically (Alive2, `@src` / `@tgt` proofs)? | [[translation-validation]] |
+> | What does "behavior" mean precisely (LangRef, Vellvm, Alive2's encoding)? | [[llvm-ir-formal-semantics]] |
+>
+> The `mul` → `shl` rewrite from the tip above is the worked example in [[transformation-refinement#3. Worked example — InstCombine's mul by a power of two|the refinement note]]: InstCombine keeps `nsw` on `shl nsw %0, 2` and drops it when the multiplier is the sign-bit constant, because keeping it there would add a behavior. The contributor guide asks every new fold to come with an Alive2 proof.
 
 > [!quote] Sources
 > - **Source:** [`llvm/lib/Transforms/InstCombine/`](https://github.com/llvm/llvm-project/tree/main/llvm/lib/Transforms/InstCombine)
